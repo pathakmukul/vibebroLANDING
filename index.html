@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeBro - Analytics Dashboard for Claude Code</title>
+    <meta name="description" content="Your personal analytics dashboard for Claude Code sessions. One command. Zero setup. Everything stays on your machine.">
+    <link rel="icon" type="image/png" href="logo.png">
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --bg-surface: #181818;
+            --bg-card: #1e1e1e;
+            --bg-card-hover: #252525;
+            --fg: #e0e0e0;
+            --fg-dim: #888888;
+            --fg-dimmer: #555555;
+            --border: #2a2a2a;
+            --border-light: #333333;
+            --accent: #d4845a;
+            --accent-dim: rgba(212,132,90,0.12);
+            --green: #4ec9b0;
+            --green-dim: rgba(78,201,176,0.12);
+            --yellow: #dcdcaa;
+            --yellow-dim: rgba(220,220,170,0.12);
+            --red: #f44747;
+            --red-dim: rgba(244,71,71,0.12);
+            --purple: #c586c0;
+            --orange: #ce9178;
+            --btn-bg: #b5673e;
+            --btn-fg: #ffffff;
+            --btn-hover: #c97a4f;
+            --btn-secondary: #262626;
+            --btn-secondary-hover: #333333;
+            --btn-secondary-fg: #cccccc;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ── Nav ── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(15,15,15,0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            transition: box-shadow 0.3s;
+        }
+        nav.scrolled { box-shadow: 0 4px 30px rgba(0,0,0,0.4); }
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--fg);
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .nav-logo img { width: 28px; height: 28px; border-radius: 6px; }
+        .nav-links { display: flex; align-items: center; gap: 6px; }
+        .nav-links a {
+            color: var(--fg-dim);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.15s, background 0.15s;
+            padding: 6px 14px;
+            border-radius: 8px;
+            background: var(--btn-secondary);
+            border: 1px solid var(--border);
+        }
+        .nav-links a:hover { color: var(--fg); background: var(--btn-secondary-hover); }
+        .nav-tab {
+            position: relative;
+            padding-right: 20px !important;
+        }
+        .nav-tab::after {
+            content: ',';
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            font-weight: 300;
+            color: rgba(255,255,255,0.25);
+            pointer-events: none;
+        }
+        .nav-end {
+            position: relative;
+            padding-right: 20px !important;
+        }
+        .nav-end::after {
+            content: '.';
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.25);
+            pointer-events: none;
+        }
+        .nav-label {
+            position: relative;
+            padding-right: 20px !important;
+        }
+        .nav-label::after {
+            content: ':';
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.35);
+            pointer-events: none;
+        }
+        .nav-cta {
+            background: var(--btn-bg) !important;
+            color: var(--btn-fg) !important;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background 0.15s !important;
+        }
+        .nav-cta:hover { background: var(--btn-hover) !important; }
+
+        /* ── Hero ── */
+        .hero {
+            padding: 160px 32px 100px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(212,132,90,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            background: var(--accent-dim);
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 32px;
+            border: 1px solid rgba(212,132,90,0.2);
+        }
+        .hero-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .hero h1 {
+            font-size: 64px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -2px;
+            margin-bottom: 24px;
+            color: var(--fg);
+        }
+        .hero h1 span {
+            background: linear-gradient(135deg, var(--accent), #e8a878);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-sub {
+            font-size: 20px;
+            color: var(--fg-dim);
+            max-width: 600px;
+            margin: 0 auto 48px;
+            line-height: 1.7;
+        }
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .hero-cmd {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 14px 24px;
+            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 16px;
+            color: var(--fg);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+            position: relative;
+        }
+        .hero-cmd:hover { border-color: var(--accent); background: var(--bg-card); }
+        .hero-cmd .prefix { color: var(--accent); font-weight: 600; }
+        .hero-cmd .copy-icon {
+            color: var(--fg-dimmer);
+            transition: color 0.15s;
+        }
+        .hero-cmd:hover .copy-icon { color: var(--accent); }
+        .hero-cmd .tooltip {
+            position: absolute;
+            top: -36px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        .hero-cmd .tooltip.show { opacity: 1; }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--btn-bg);
+            color: var(--btn-fg);
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s, transform 0.1s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primary:hover { background: var(--btn-hover); transform: translateY(-1px); }
+        .hero-note {
+            font-size: 13px;
+            color: var(--fg-dimmer);
+            margin-top: 16px;
+        }
+
+        /* ── Section shared ── */
+        section { padding: 100px 32px; }
+        .section-inner { max-width: 1200px; margin: 0 auto; }
+        .section-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .section-title {
+            font-size: 40px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 16px;
+        }
+        .section-desc {
+            font-size: 17px;
+            color: var(--fg-dim);
+            max-width: 600px;
+            line-height: 1.7;
+            margin-bottom: 56px;
+        }
+
+        /* ── Features grid ── */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .feature-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            transition: border-color 0.2s, transform 0.2s, background 0.2s;
+        }
+        .feature-card:hover {
+            border-color: var(--border-light);
+            background: var(--bg-card);
+            transform: translateY(-2px);
+        }
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .feature-card h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--fg);
+        }
+        .feature-card p {
+            font-size: 14px;
+            color: var(--fg-dim);
+            line-height: 1.7;
+        }
+
+        /* ── KPI showcase ── */
+        .kpi-section { background: var(--bg-surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+        }
+        .kpi-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .kpi-item:hover { border-color: var(--border-light); transform: translateY(-2px); }
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .kpi-label {
+            font-size: 12px;
+            color: var(--fg-dim);
+            font-weight: 500;
+        }
+
+        /* ── Vibe analysis ── */
+        .vibe-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        .vibe-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            transition: border-color 0.2s;
+        }
+        .vibe-card:hover { border-color: var(--border-light); }
+        .vibe-card h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .vibe-card p {
+            font-size: 14px;
+            color: var(--fg-dim);
+            line-height: 1.7;
+        }
+        .vibe-card.full { grid-column: 1 / -1; }
+        .gauge-row {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .gauge-item {
+            flex: 1;
+            text-align: center;
+        }
+        .gauge-ring {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            position: relative;
+        }
+        .gauge-ring::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 3px solid var(--border);
+        }
+        .gauge-label {
+            font-size: 11px;
+            color: var(--fg-dim);
+            font-weight: 500;
+        }
+
+        /* ── How it works ── */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 32px;
+            counter-reset: step;
+        }
+        .step {
+            position: relative;
+            padding: 32px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: border-color 0.2s;
+        }
+        .step:hover { border-color: var(--border-light); }
+        .step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--accent-dim);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+        .step h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .step p {
+            font-size: 14px;
+            color: var(--fg-dim);
+            line-height: 1.7;
+        }
+        .step-cmd {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 14px;
+            color: var(--accent);
+        }
+
+        /* ── Principles ── */
+        .principles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+        .principle {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 24px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            transition: border-color 0.2s;
+        }
+        .principle:hover { border-color: var(--border-light); }
+        .principle-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .principle h4 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .principle p {
+            font-size: 13px;
+            color: var(--fg-dim);
+            line-height: 1.6;
+        }
+
+        /* ── Coming soon ── */
+        .coming-soon-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        .cs-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px;
+            transition: border-color 0.2s, transform 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .cs-card:hover { border-color: var(--border-light); transform: translateY(-2px); }
+        .cs-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            opacity: 0.04;
+            pointer-events: none;
+        }
+        .cs-card:first-child::after { background: var(--accent); }
+        .cs-card:last-child::after { background: var(--purple); }
+        .cs-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .cs-card h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .cs-card .cs-tagline {
+            font-size: 14px;
+            color: var(--fg-dim);
+            margin-bottom: 16px;
+        }
+        .cs-card .cs-desc {
+            font-size: 14px;
+            color: var(--fg-dim);
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+        .cs-badge {
+            display: inline-block;
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        .cs-badge.dev { background: var(--accent-dim); color: var(--accent); }
+        .cs-badge.soon { background: rgba(196,134,192,0.12); color: var(--purple); }
+        .btn-beta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: 10px;
+            font-size: 12px;
+            padding: 4px 16px;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            text-decoration: none;
+            transition: opacity 0.15s;
+        }
+        .btn-beta:hover { opacity: 0.85; }
+
+        /* ── CTA ── */
+        .cta-section {
+            text-align: center;
+            padding: 120px 32px;
+            position: relative;
+        }
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(212,132,90,0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .cta-section h2 {
+            font-size: 48px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            margin-bottom: 16px;
+        }
+        .cta-section p {
+            font-size: 18px;
+            color: var(--fg-dim);
+            margin-bottom: 40px;
+            max-width: 480px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .cta-cmd {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: 14px;
+            padding: 18px 36px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 20px;
+            color: var(--fg);
+            cursor: pointer;
+            transition: border-color 0.15s;
+            position: relative;
+        }
+        .cta-cmd:hover { border-color: var(--accent); }
+        .cta-cmd .prefix { color: var(--accent); font-weight: 700; }
+        .cta-cmd .tooltip {
+            position: absolute;
+            top: -36px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        .cta-cmd .tooltip.show { opacity: 1; }
+
+        /* ── Footer ── */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 40px 32px;
+        }
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .footer-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--fg-dim);
+        }
+        .footer-left img { width: 22px; height: 22px; border-radius: 5px; }
+        .footer-links {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        .footer-links a {
+            color: var(--fg-dim);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .footer-links a:hover { color: var(--fg); }
+
+        /* ── Animations ── */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        /* ── Mobile hamburger ── */
+        .nav-toggle { display: none; background: none; border: none; cursor: pointer; padding: 8px; color: var(--fg-dim); }
+
+        /* ── Responsive ── */
+        /* ── Split sections ── */
+        .split-section { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+
+        @media (max-width: 1024px) {
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+            .principles { grid-template-columns: repeat(2, 1fr); }
+            .hero h1 { font-size: 48px; }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; position: absolute; top: 64px; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--border); flex-direction: column; padding: 20px 32px; gap: 16px; }
+            .nav-links.open { display: flex; }
+            .nav-toggle { display: block; }
+            .hero { padding: 130px 24px 70px; }
+            .hero h1 { font-size: 36px; letter-spacing: -1px; }
+            .hero-sub { font-size: 17px; }
+            .hero-actions { flex-direction: column; }
+            .features-grid,
+            .steps,
+            .principles { grid-template-columns: 1fr; }
+            [style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
+            [style*="order:1"], [style*="order:2"] { order: unset !important; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .vibe-grid,
+            .coming-soon-grid { grid-template-columns: 1fr; }
+            .section-title { font-size: 30px; }
+            .cta-section h2 { font-size: 32px; }
+            .gauge-row { flex-wrap: wrap; }
+            .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav id="nav">
+    <div class="nav-inner">
+        <a href="#" class="nav-logo">
+            <img src="logo.png" alt="VibeBro">
+            VibeBro
+        </a>
+        <button class="nav-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="nav-links">
+            <a href="#features" class="nav-label">Features</a>
+            <a href="#vibe" class="nav-tab">Vibe Analysis</a>
+            <a href="#metrics" class="nav-tab">Metrics</a>
+            <a href="#changelog" class="nav-tab">Changelog</a>
+            <a href="#how" class="nav-tab">How It Works</a>
+            <a href="#coming-soon" class="nav-end">Coming Soon</a>
+            <a href="https://www.npmjs.com/package/vibebro" target="_blank" rel="noopener" class="nav-cta" style="margin-left:12px">Get Started</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+    <div class="fade-in">
+        <div class="hero-badge"><span class="dot"></span> Now available on npm</div>
+        <h1>Know your <span>vibe</span>.<br>Code smarter.</h1>
+        <p class="hero-sub">Your personal analytics dashboard for Claude Code sessions. One command. Zero setup. Everything stays on your machine.</p>
+        <div class="hero-actions">
+            <div class="hero-cmd" onclick="copyCmd(this)">
+                <span class="prefix">$</span> npx vibebro
+                <svg class="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                <span class="tooltip">Copied!</span>
+            </div>
+        </div>
+        <p class="hero-note">Requires Node.js 16+ and Claude Code</p>
+    </div>
+</section>
+
+<!-- ── Features ── -->
+<section id="features">
+    <div class="section-inner">
+        <div class="fade-in">
+            <div class="section-label">Dashboard</div>
+            <h2 class="section-title">Everything you need, at a glance</h2>
+            <p class="section-desc">Session stats, model breakdowns, tool usage, changelogs, context monitoring, and 10 performance KPIs. All computed from your local Claude Code data.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--accent-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <h3>Session Stats</h3>
+                <p>Messages sent, assistant replies, total tool calls, and token consumption broken down per session.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--green-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <h3>Model Distribution</h3>
+                <p>See which models you're using, broken down by calls, tokens, or estimated cost. Opus, Sonnet, Haiku - all tracked.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--yellow-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                </div>
+                <h3>Tool Usage</h3>
+                <p>Which tools Claude is calling and how often: Read, Edit, Bash, Grep, Write, and more. Visualized as clean bar charts.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--red-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </div>
+                <h3>Performance KPIs</h3>
+                <p>10 key metrics: Efficiency Score, Probable Cost, Tool Failure Rate, Sidechain Usage, Rewind Rate, and more.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--green-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M6 12h12"/><path d="M6 8h12"/><path d="M6 16h8"/></svg>
+                </div>
+                <h3>Context Window Usage</h3>
+                <p>Live context utilization percentage and peak usage across sessions. Always know how close you are to compaction.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:rgba(196,134,192,0.12)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </div>
+                <h3>Changelog</h3>
+                <p>Generate structured changelogs from any session using Haiku. Per-session or batch, with incremental watermark tracking. Saved to your repo automatically.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--accent-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                </div>
+                <h3>Chat with VibeBro</h3>
+                <p>Ask follow-up questions about your session. VibeBro has full context and gives specific, actionable answers.</p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon" style="background:var(--yellow-dim)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </div>
+                <h3>Per-Session & Per-Project</h3>
+                <p>Switch between individual sessions or see aggregated project-level stats. Full history at your fingertips.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── KPI Showcase ── -->
+<section id="metrics" class="kpi-section">
+    <div class="section-inner">
+        <div class="fade-in" style="text-align:center;margin-bottom:48px">
+            <div class="section-label" style="text-align:center">10 KPIs at a glance</div>
+            <h2 class="section-title" style="text-align:center">Metrics that actually matter</h2>
+        </div>
+        <div class="kpi-grid fade-in">
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">92</div>
+                <div class="kpi-label">Efficiency Score</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--accent)">$0.43</div>
+                <div class="kpi-label">Probable Cost</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">2.1%</div>
+                <div class="kpi-label">Tool Fail Rate</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--yellow)">14%</div>
+                <div class="kpi-label">Sidechain Usage</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">0%</div>
+                <div class="kpi-label">Rewind Rate</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">87</div>
+                <div class="kpi-label">Task Efficiency</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">3.2%</div>
+                <div class="kpi-label">Rejection Rate</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--yellow)">Low</div>
+                <div class="kpi-label">Compaction Pressure</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">1.5%</div>
+                <div class="kpi-label">Empty Result Rate</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-value" style="color:var(--green)">0%</div>
+                <div class="kpi-label">Sidechain Fail Rate</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Vibe Analysis ── -->
+<section id="vibe">
+    <div class="section-inner">
+        <div class="fade-in">
+            <div class="section-label">AI-Powered</div>
+            <h2 class="section-title">Vibe Analysis</h2>
+            <p class="section-desc">Get AI-powered insights on your prompting style, session dynamics, and emotional arc. Understand how you collaborate with Claude.</p>
+        </div>
+        <div class="vibe-grid">
+            <div class="vibe-card fade-in">
+                <h3>Vibe Gauges</h3>
+                <p>Five dimensions scored 1-10 to capture the overall feel of your session.</p>
+                <div class="gauge-row">
+                    <div class="gauge-item">
+                        <div class="gauge-ring" style="border-color:var(--green); color:var(--green)">
+                            <div style="position:absolute;inset:0;border-radius:50%;border:3px solid var(--green);opacity:0.3"></div>8
+                        </div>
+                        <div class="gauge-label">Happiness</div>
+                    </div>
+                    <div class="gauge-item">
+                        <div class="gauge-ring" style="color:var(--green)">
+                            <div style="position:absolute;inset:0;border-radius:50%;border:3px solid var(--green);opacity:0.3"></div>2
+                        </div>
+                        <div class="gauge-label">Frustration</div>
+                    </div>
+                    <div class="gauge-item">
+                        <div class="gauge-ring" style="color:var(--accent)">
+                            <div style="position:absolute;inset:0;border-radius:50%;border:3px solid var(--accent);opacity:0.3"></div>7
+                        </div>
+                        <div class="gauge-label">Prompt Quality</div>
+                    </div>
+                    <div class="gauge-item">
+                        <div class="gauge-ring" style="color:var(--green)">
+                            <div style="position:absolute;inset:0;border-radius:50%;border:3px solid var(--green);opacity:0.3"></div>9
+                        </div>
+                        <div class="gauge-label">Confidence</div>
+                    </div>
+                    <div class="gauge-item">
+                        <div class="gauge-ring" style="color:var(--green)">
+                            <div style="position:absolute;inset:0;border-radius:50%;border:3px solid var(--green);opacity:0.3"></div>8
+                        </div>
+                        <div class="gauge-label">Collaboration</div>
+                    </div>
+                </div>
+            </div>
+            <div class="vibe-card fade-in">
+                <h3>Prompting Score</h3>
+                <p>Rate your prompting across four dimensions: Clarity, Specificity, Context Provided, and Task Decomposition.</p>
+                <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--fg-dim);margin-bottom:4px"><span>Clarity</span><span style="color:var(--accent)">8/10</span></div>
+                        <div style="height:6px;background:var(--bg-card);border-radius:3px;overflow:hidden"><div style="width:80%;height:100%;background:var(--accent);border-radius:3px"></div></div>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--fg-dim);margin-bottom:4px"><span>Specificity</span><span style="color:var(--accent)">7/10</span></div>
+                        <div style="height:6px;background:var(--bg-card);border-radius:3px;overflow:hidden"><div style="width:70%;height:100%;background:var(--accent);border-radius:3px"></div></div>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--fg-dim);margin-bottom:4px"><span>Context Provided</span><span style="color:var(--green)">9/10</span></div>
+                        <div style="height:6px;background:var(--bg-card);border-radius:3px;overflow:hidden"><div style="width:90%;height:100%;background:var(--green);border-radius:3px"></div></div>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--fg-dim);margin-bottom:4px"><span>Task Decomposition</span><span style="color:var(--accent)">6/10</span></div>
+                        <div style="height:6px;background:var(--bg-card);border-radius:3px;overflow:hidden"><div style="width:60%;height:100%;background:var(--accent);border-radius:3px"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="vibe-card fade-in">
+                <h3>Communication Style</h3>
+                <p>How directive vs collaborative you are, your verbosity level, and technical depth throughout the session.</p>
+            </div>
+            <div class="vibe-card fade-in">
+                <h3>Emotional Arc</h3>
+                <p>A visual timeline of your mood throughout the session. See the highs and lows of your coding journey.</p>
+            </div>
+            <div class="vibe-card full fade-in">
+                <h3>Prompt Evolution & Tips</h3>
+                <p>Track how your prompting quality changed over the session and get actionable advice to improve. VibeBro references your actual messages with specific observations and notable patterns.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Context Watcher ── -->
+<section style="background:var(--bg-surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+    <div class="section-inner">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center">
+            <div class="fade-in">
+                <div class="section-label">Real-time monitoring</div>
+                <h2 class="section-title">Context Window Watcher</h2>
+                <p style="font-size:17px;color:var(--fg-dim);line-height:1.7;margin-bottom:24px">Monitor your context window usage in real-time. Get desktop notifications at 80% (warning) and 90% (critical) before auto-compaction hits.</p>
+                <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px">
+                    <div style="padding:10px 20px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;font-family:'SF Mono','Fira Code',monospace;font-size:15px;color:var(--accent)">npx vibebro --watch</div>
+                    <span style="font-size:13px;color:var(--fg-dimmer)">or enable from Settings</span>
+                </div>
+                <div style="display:flex;gap:16px">
+                    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-dim)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        macOS
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-dim)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        Windows
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-dim)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        Linux
+                    </div>
+                </div>
+            </div>
+            <div class="fade-in">
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:32px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+                        <div style="font-size:14px;font-weight:600;color:var(--fg)">Context Usage</div>
+                        <div style="font-size:13px;color:var(--fg-dim)">Active Session</div>
+                    </div>
+                    <div style="position:relative;width:160px;height:160px;margin:0 auto 20px">
+                        <svg width="160" height="160" viewBox="0 0 160 160" style="transform:rotate(-90deg)">
+                            <circle cx="80" cy="80" r="70" fill="none" stroke="var(--border)" stroke-width="10"/>
+                            <circle cx="80" cy="80" r="70" fill="none" stroke="var(--accent)" stroke-width="10" stroke-dasharray="308 440" stroke-linecap="round"/>
+                        </svg>
+                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                            <div style="font-size:36px;font-weight:800;color:var(--accent)">70%</div>
+                            <div style="font-size:11px;color:var(--fg-dim)">utilized</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:center;gap:20px;font-size:12px;color:var(--fg-dim)">
+                        <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-right:4px"></span>Warn 80%</div>
+                        <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:4px"></span>Critical 90%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Changelog ── -->
+<section id="changelog">
+    <div class="section-inner">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center">
+            <div class="fade-in" style="order:2">
+                <div class="section-label">AI-Generated</div>
+                <h2 class="section-title">Changelog</h2>
+                <p style="font-size:17px;color:var(--fg-dim);line-height:1.7;margin-bottom:32px">Generate structured changelogs from any session using Claude Haiku. Fast, cheap, and automatic.</p>
+                <div style="display:flex;flex-direction:column;gap:16px">
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-size:14px;font-weight:600;color:var(--fg)">Per-session or batch</div>
+                            <div style="font-size:13px;color:var(--fg-dim)">Generate for one session or all at once</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--green-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-size:14px;font-weight:600;color:var(--fg)">Incremental updates</div>
+                            <div style="font-size:13px;color:var(--fg-dim)">Watermark tracking - no duplicates, no wasted work</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                        <div style="width:32px;height:32px;border-radius:8px;background:rgba(196,134,192,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-size:14px;font-weight:600;color:var(--fg)">Saved to your repo</div>
+                            <div style="font-size:13px;color:var(--fg-dim)">Auto-saved to <code style="background:var(--bg-card);padding:1px 6px;border-radius:4px;font-size:12px">.claude/changelogs/</code></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:flex-start;gap:12px">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--yellow-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-size:14px;font-weight:600;color:var(--fg)">Copy for Claude Code</div>
+                            <div style="font-size:13px;color:var(--fg-dim)">One-click prompt to resume context after compaction</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="fade-in" style="order:1">
+                <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:16px;padding:28px;font-family:'SF Mono','Fira Code',monospace;font-size:13px;line-height:1.8">
+                    <div style="color:var(--fg-dim);margin-bottom:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Session Changelog</div>
+                    <div style="color:var(--accent);font-weight:700">## Added</div>
+                    <div style="color:var(--fg-dim)">- User authentication flow with JWT</div>
+                    <div style="color:var(--fg-dim)">- Dashboard analytics component</div>
+                    <div style="color:var(--fg-dim);margin-bottom:8px">- Rate limiting middleware</div>
+                    <div style="color:var(--green);font-weight:700">## Fixed</div>
+                    <div style="color:var(--fg-dim)">- Memory leak in WebSocket handler</div>
+                    <div style="color:var(--fg-dim);margin-bottom:8px">- Race condition in auth callback</div>
+                    <div style="color:var(--yellow);font-weight:700">## Changed</div>
+                    <div style="color:var(--fg-dim)">- Migrated from REST to GraphQL</div>
+                    <div style="color:var(--fg-dim)">- Updated error handling patterns</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── How it works ── -->
+<section id="how" style="background:var(--bg-surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+    <div class="section-inner">
+        <div class="fade-in" style="text-align:center;margin-bottom:56px">
+            <div class="section-label" style="text-align:center">Get started</div>
+            <h2 class="section-title" style="text-align:center">Up and running in 10 seconds</h2>
+        </div>
+        <div class="steps">
+            <div class="step fade-in">
+                <div class="step-num">1</div>
+                <h3>Run one command</h3>
+                <p>No install required. Just run it with npx and your browser opens automatically.</p>
+                <div class="step-cmd">npx vibebro</div>
+            </div>
+            <div class="step fade-in">
+                <div class="step-num">2</div>
+                <h3>Pick a session</h3>
+                <p>Browse your Claude Code projects and sessions in the sidebar. Everything is auto-detected.</p>
+            </div>
+            <div class="step fade-in">
+                <div class="step-num">3</div>
+                <h3>Get insights</h3>
+                <p>Instantly see stats, KPIs, and run AI-powered vibe analysis. Chat with VibeBro for deeper questions.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Principles ── -->
+<section>
+    <div class="section-inner">
+        <div class="fade-in" style="text-align:center;margin-bottom:48px">
+            <div class="section-label" style="text-align:center">Built different</div>
+            <h2 class="section-title" style="text-align:center">Privacy-first. Zero bloat.</h2>
+        </div>
+        <div class="principles">
+            <div class="principle fade-in">
+                <div class="principle-icon" style="background:var(--green-dim)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                </div>
+                <div>
+                    <h4>100% Local</h4>
+                    <p>All data stays on your machine. Nothing is stored externally or sent to any server.</p>
+                </div>
+            </div>
+            <div class="principle fade-in">
+                <div class="principle-icon" style="background:var(--accent-dim)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <div>
+                    <h4>Zero Dependencies</h4>
+                    <p>No Express, no React, no nothing. Just Node.js. Lightning fast and minimal.</p>
+                </div>
+            </div>
+            <div class="principle fade-in">
+                <div class="principle-icon" style="background:var(--yellow-dim)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div>
+                    <h4>Persistent History</h4>
+                    <p>Your vibe analysis and chat history persist across page reloads. Pick up where you left off.</p>
+                </div>
+            </div>
+            <div class="principle fade-in">
+                <div class="principle-icon" style="background:var(--red-dim)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                </div>
+                <div>
+                    <h4>Desktop Notifications</h4>
+                    <p>Cross-platform alerts for context window warnings on macOS, Windows, and Linux.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Coming Soon ── -->
+<section id="coming-soon">
+    <div class="section-inner">
+        <div class="fade-in">
+            <div class="section-label">What's next</div>
+            <h2 class="section-title">Coming Soon</h2>
+            <p class="section-desc">We're building more ways to understand and improve your AI coding workflow.</p>
+        </div>
+        <div class="coming-soon-grid">
+            <div class="cs-card fade-in">
+                <div class="cs-icon" style="background:var(--accent-dim)">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </div>
+                <h3>VibeBro VS Code Extension</h3>
+                <div class="cs-tagline">All these analytics right inside your editor</div>
+                <p class="cs-desc">Session stats, KPIs, vibe analysis, and chat without leaving VS Code. Same power, zero context switching.</p>
+                <span class="cs-badge dev">In Development</span>
+            </div>
+            <div class="cs-card fade-in">
+                <div class="cs-icon" style="background:var(--accent-dim)">
+                    <img src="logo.png" alt="VibeBro" style="width:26px;height:26px;border-radius:6px">
+                </div>
+                <h3>VibeBro Vibe Coding App</h3>
+                <div class="cs-tagline">Because the best AI coding agent shouldn't require a CS degree to use</div>
+                <p class="cs-desc">A brand new way to collaborate with AI on code. Not just analytics, a full vibe coding experience built from the ground up.</p>
+                <span class="cs-badge soon">Coming Soon</span>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSdufWJD1N1JxYz8FdZKzLl-JdpbHCqgG1lDYH1YQ1-fkSn78w/viewform?usp=publish-editor" target="_blank" rel="noopener" class="btn-beta">Join the Beta</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Bottom CTA ── -->
+<section class="cta-section">
+    <div class="fade-in">
+        <h2>Ready to check your vibe?</h2>
+        <p>One command. That's literally it.</p>
+        <div class="cta-cmd" onclick="copyCmd(this)">
+            <span class="prefix">$</span> npx vibebro
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fg-dimmer)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            <span class="tooltip">Copied!</span>
+        </div>
+    </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+    <div class="footer-inner">
+        <div class="footer-left">
+            <img src="logo.png" alt="VibeBro">
+            <span>Built by <strong style="color:var(--fg)">VibeBro</strong></span>
+        </div>
+        <div class="footer-links">
+            <a href="https://www.npmjs.com/package/vibebro" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H5.334v-4H3.999v4H1.335V8.667h5.331v5.331zm4 0h-2.666V8.667h2.666v5.331zm12 0h-2.666v-4h-1.334v4h-1.335v-4h-1.335v4h-2.666V8.667h9.336v5.331z"/></svg>
+                npm
+            </a>
+            <a href="https://x.com/vibeasaservice" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                @vibeasaservice
+            </a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // Copy command
+    function copyCmd(el) {
+        navigator.clipboard.writeText('npx vibebro');
+        const tip = el.querySelector('.tooltip');
+        tip.classList.add('show');
+        setTimeout(() => tip.classList.remove('show'), 1500);
+    }
+
+    // Scroll-triggered fade-in
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+    // Nav shadow on scroll
+    window.addEventListener('scroll', () => {
+        document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 20);
+    });
+
+    // Close mobile menu on link click
+    document.querySelectorAll('.nav-links a').forEach(a => {
+        a.addEventListener('click', () => document.querySelector('.nav-links').classList.remove('open'));
+    });
+</script>
+
+</body>
+</html>
